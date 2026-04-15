@@ -2,6 +2,10 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+const { connectDB } = require("./database/db");
+const authRoutes = require("./routes/auth");
+const projectRoutes = require("./routes/projects");
+
 const app = express();
 const PORT = process.env.PORT || 3001;
 
@@ -16,6 +20,21 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+app.use("/api/auth", authRoutes);
+app.use("/api/projects", projectRoutes);
+
+app.use((err, req, res, next) => {
+  console.error("Unhandled server error:", err.stack);
+  res.status(500).json({ message: "Something went wrong on the server." });
 });
+
+connectDB()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Server running on http://localhost:${PORT}`);
+    });
+  })
+  .catch((error) => {
+    console.error("Failed to connect database:", error);
+    process.exit(1);
+  });
