@@ -9,6 +9,7 @@ async function connectDB() {
     filename: path.join(__dirname, "taskflow.db"),
     driver: sqlite3.Database,
   });
+  await db.exec("PRAGMA foreign_keys = ON");
 
   await db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -31,6 +32,24 @@ async function connectDB() {
       created_by INTEGER NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (created_by) REFERENCES users(id)
+    )
+  `);
+
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      project_id INTEGER NOT NULL,
+      name TEXT NOT NULL,
+      description TEXT,
+      due_date TEXT,
+      status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active', 'completed', 'on hold')),
+      priority TEXT NOT NULL DEFAULT 'medium' CHECK(priority IN ('low', 'medium', 'high')),
+      created_by INTEGER NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      assigned_to INTEGER,
+      FOREIGN KEY (created_by) REFERENCES users(id),
+      FOREIGN KEY (assigned_to) REFERENCES users(id),
+      FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
     )
   `);
 
