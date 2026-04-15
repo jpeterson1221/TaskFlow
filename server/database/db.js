@@ -1,6 +1,7 @@
 const path = require("path");
 const sqlite3 = require("sqlite3");
 const { open } = require("sqlite");
+const { seedDatabase } = require("./seed");
 
 let db;
 
@@ -52,6 +53,8 @@ async function connectDB() {
       FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
     )
   `);
+
+  await seedDatabase(db);
 
   console.log("Database connected and tables ready");
 }

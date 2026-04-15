@@ -38,6 +38,54 @@ router.get("/", authenticateToken, async (req, res) => {
 });
 
 /*
+    GET /api/tasks?project_id=1
+    All authenticated users can view tasks for a specific project
+*/
+router.get("/project/:projectId", authenticateToken, async (req, res) => {
+  try {
+    const db = getDB();
+    const { projectId } = req.params;
+
+    const project = await db.get(
+      "SELECT id, name FROM projects WHERE id = ?",
+      [projectId]
+    );
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found." });
+    }
+
+    const tasks = await db.all(
+      `
+      SELECT
+        tasks.id,
+        tasks.project_id,
+        tasks.name,
+        tasks.description,
+        tasks.due_date,
+        tasks.status,
+        tasks.priority,
+        tasks.created_by,
+        tasks.assigned_to,
+        tasks.created_at
+      FROM tasks
+      WHERE tasks.project_id = ?
+      ORDER BY tasks.created_at DESC
+      `,
+      [projectId]
+    );
+
+    return res.json({
+      project,
+      tasks,
+    });
+  } catch (error) {
+    console.error("Error fetching project tasks:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+/*
     GET /api/tasks/:id
     All authenticated users can view one task
 */
@@ -85,7 +133,7 @@ router.get("/:id", authenticateToken, async (req, res) => {
 router.post(
   "/",
   authenticateToken,
-  authorizeRoles(["admin", "manager"]),
+  authorizeRoles("admin", "manager"),
   async (req, res) => {
     try {
       const db = getDB();
@@ -181,7 +229,7 @@ router.post(
 router.put(
   "/:id",
   authenticateToken,
-  authorizeRoles(["admin", "manager"]),
+  authorizeRoles("admin", "manager"),
   async (req, res) => {
     try {
       const db = getDB();
@@ -285,7 +333,7 @@ router.put(
 router.delete(
   "/:id",
   authenticateToken,
-  authorizeRoles(["admin"]),
+  authorizeRoles("admin"),
   async (req, res) => {
     try {
       const db = getDB();
