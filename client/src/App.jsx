@@ -1,23 +1,46 @@
-return (
-    <div style={{ padding: "20px", fontFamily: "Arial" }}>
-      <h1>TaskFlow</h1>
+import Layout from "./Components/Layout";
+import Home from "./Pages/Home";
+import Login from "./Pages/Login";
+import Register from "./Pages/Register";
+import Dashboard from "./Pages/Dashboard";
+import Projects from "./Pages/Projects";
+import Tasks from "./Pages/Tasks";
+import { Routes, Route, Link } from "react-router-dom";
+import { useState } from "react";
 
-      <nav style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
-        <Link to="/">Home</Link>
-        <Link to="/login">Login</Link>
-        <Link to="/register">Register</Link>
-        <Link to="/dashboard">Dashboard</Link>
-        <Link to="/projects">Projects</Link>
-        <Link to="/tasks">Tasks</Link>
-      </nav>
 
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/tasks" element={<Tasks />} />
-      </Routes>
-    </div>
+
+function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(localStorage.getItem('token')));
+  const [userRole, setUserRole] = useState(() => localStorage.getItem('role') || null);
+
+  const handleLogin = (role) => {
+    setIsAuthenticated(true);
+    setUserRole(role);
+    localStorage.setItem('role', role);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('role');
+    setIsAuthenticated(false);
+    setUserRole(null);
+  };
+
+  if (!isAuthenticated) {
+    return <Login onLogin={handleLogin} />;
+  }
+  return (
+    <Routes>
+      <Route path="/" element={<Layout onLogout={handleLogout} userRole={userRole} />}>
+        <Route index element={<Home />} />
+        <Route path="register" element={<Register />} />
+        <Route path="dashboard" element={<Dashboard />} />
+        <Route path="projects" element={<Projects />} />
+        <Route path="tasks" element={<Tasks />} />
+      </Route>
+    </Routes>
   );
+}
+
+export default App;
