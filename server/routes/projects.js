@@ -31,7 +31,7 @@ router.get("/", authenticateToken, async (req, res) => {
     return res.json(projects);
   } catch (error) {
     console.error("Get projects error:", error.message);
-    return res.status(500).json({ message: "Server error fetching projects." });
+    return res.status(500).json({ error: "Server error fetching projects." });
   }
 });
 
@@ -58,17 +58,17 @@ router.get("/:id", authenticateToken, async (req, res) => {
       JOIN users ON projects.created_by = users.id
       WHERE projects.id = ?
       `,
-      [req.params.id]
+      [req.params.id],
     );
 
     if (!project) {
-      return res.status(404).json({ message: "Project not found." });
+      return res.status(404).json({ error: "Project not found." });
     }
 
     return res.json(project);
   } catch (error) {
     console.error("Get project error:", error.message);
-    return res.status(500).json({ message: "Server error fetching project." });
+    return res.status(500).json({ error: "Server error fetching project." });
   }
 });
 
@@ -85,14 +85,14 @@ router.post(
       const { name, description, due_date, status } = req.body;
 
       if (!name) {
-        return res.status(400).json({ message: "Project name is required." });
+        return res.status(400).json({ error: "Project name is required." });
       }
 
       const validStatuses = ["active", "completed", "on hold"];
       const projectStatus = status || "active";
 
       if (!validStatuses.includes(projectStatus)) {
-        return res.status(400).json({ message: "Invalid project status." });
+        return res.status(400).json({ error: "Invalid project status." });
       }
 
       const db = getDB();
@@ -102,19 +102,12 @@ router.post(
         INSERT INTO projects (name, description, due_date, status, created_by)
         VALUES (?, ?, ?, ?, ?)
         `,
-        [
-          name,
-          description || "",
-          due_date || null,
-          projectStatus,
-          req.user.id,
-        ]
+        [name, description || "", due_date || null, projectStatus, req.user.id],
       );
 
-      const newProject = await db.get(
-        "SELECT * FROM projects WHERE id = ?",
-        [result.lastID]
-      );
+      const newProject = await db.get("SELECT * FROM projects WHERE id = ?", [
+        result.lastID,
+      ]);
 
       return res.status(201).json({
         message: "Project created successfully.",
@@ -122,9 +115,11 @@ router.post(
       });
     } catch (error) {
       console.error("Create project error:", error.message);
-      return res.status(500).json({ message: "Server error creating project." });
+      return res
+        .status(500)
+        .json({ error: "Server error creating project." });
     }
-  }
+  },
 );
 
 /*
@@ -140,23 +135,23 @@ router.put(
       const { name, description, due_date, status } = req.body;
 
       if (!name) {
-        return res.status(400).json({ message: "Project name is required." });
+        return res.status(400).json({ error: "Project name is required." });
       }
 
       const validStatuses = ["active", "completed", "on hold"];
       if (!validStatuses.includes(status)) {
-        return res.status(400).json({ message: "Invalid project status." });
+        return res.status(400).json({ error: "Invalid project status." });
       }
 
       const db = getDB();
 
       const existingProject = await db.get(
         "SELECT * FROM projects WHERE id = ?",
-        [req.params.id]
+        [req.params.id],
       );
 
       if (!existingProject) {
-        return res.status(404).json({ message: "Project not found." });
+        return res.status(404).json({ error: "Project not found." });
       }
 
       await db.run(
@@ -165,12 +160,12 @@ router.put(
         SET name = ?, description = ?, due_date = ?, status = ?
         WHERE id = ?
         `,
-        [name, description || "", due_date || null, status, req.params.id]
+        [name, description || "", due_date || null, status, req.params.id],
       );
 
       const updatedProject = await db.get(
         "SELECT * FROM projects WHERE id = ?",
-        [req.params.id]
+        [req.params.id],
       );
 
       return res.json({
@@ -179,9 +174,11 @@ router.put(
       });
     } catch (error) {
       console.error("Update project error:", error.message);
-      return res.status(500).json({ message: "Server error updating project." });
+      return res
+        .status(500)
+        .json({ error: "Server error updating project." });
     }
-  }
+  },
 );
 
 /*
@@ -198,21 +195,23 @@ router.delete(
 
       const existingProject = await db.get(
         "SELECT * FROM projects WHERE id = ?",
-        [req.params.id]
+        [req.params.id],
       );
 
       if (!existingProject) {
-        return res.status(404).json({ message: "Project not found." });
+        return res.status(404).json({ error: "Project not found." });
       }
 
       await db.run("DELETE FROM projects WHERE id = ?", [req.params.id]);
 
-      return res.json({ message: "Project deleted successfully." });
+      return res.json({ error: "Project deleted successfully." });
     } catch (error) {
       console.error("Delete project error:", error.message);
-      return res.status(500).json({ message: "Server error deleting project." });
+      return res
+        .status(500)
+        .json({ error: "Server error deleting project." });
     }
-  }
+  },
 );
 
 module.exports = router;

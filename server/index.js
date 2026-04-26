@@ -17,6 +17,19 @@ app.get("/", (req, res) => {
   res.json({ message: "TaskFlow API is running" });
 });
 
+app.use((req, res, next) => {
+  const start = Date.now();
+
+  res.on("finish", () => {
+    const duration = Date.now() - start;
+    console.log(
+      `${req.method} ${req.originalUrl} ${res.statusCode} - ${duration}ms`
+    );
+  });
+
+  next();
+});
+
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });

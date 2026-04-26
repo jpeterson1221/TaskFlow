@@ -6,8 +6,8 @@ const { authorizeRoles } = require("../middleware/roleMiddleware");
 const router = express.Router();
 
 /*
-  GET /api/tasks
-  All authenticated users can view tasks
+    GET /api/tasks
+    All authenticated users can view tasks
 */
 router.get("/", authenticateToken, async (req, res) => {
   try {
@@ -17,117 +17,118 @@ router.get("/", authenticateToken, async (req, res) => {
       SELECT
         tasks.id,
         tasks.project_id,
-        tasks.title,
+        tasks.name,
         tasks.description,
+        tasks.due_date,
         tasks.status,
         tasks.priority,
-        tasks.due_date,
-        tasks.assigned_to,
         tasks.created_by,
+        tasks.assigned_to,
         tasks.created_at,
-        projects.name AS project_name,
-        assigned_user.name AS assigned_to_name,
-        creator.name AS created_by_name
+        projects.name AS project_name
       FROM tasks
-      JOIN projects ON tasks.project_id = projects.id
-      LEFT JOIN users AS assigned_user ON tasks.assigned_to = assigned_user.id
-      JOIN users AS creator ON tasks.created_by = creator.id
-      ORDER BY tasks.created_at DESC
+      LEFT JOIN projects ON tasks.project_id = projects.id
     `);
 
     return res.json(tasks);
   } catch (error) {
-    console.error("Get tasks error:", error.message);
-    return res.status(500).json({ message: "Server error fetching tasks." });
+    console.error("Error fetching tasks:", error);
+    return res.status(500).json({ error: "Internal server error" });
   }
 });
 
 /*
-  GET /api/tasks/:id
-  All authenticated users can view one task
-*/
-router.get("/:id", authenticateToken, async (req, res) => {
-  try {
-    const db = getDB();
-
-    const task = await db.get(
-      `
-      SELECT
-        tasks.id,
-        tasks.project_id,
-        tasks.title,
-        tasks.description,
-        tasks.status,
-        tasks.priority,
-        tasks.due_date,
-        tasks.assigned_to,
-        tasks.created_by,
-        tasks.created_at,
-        projects.name AS project_name,
-        assigned_user.name AS assigned_to_name,
-        creator.name AS created_by_name
-      FROM tasks
-      JOIN projects ON tasks.project_id = projects.id
-      LEFT JOIN users AS assigned_user ON tasks.assigned_to = assigned_user.id
-      JOIN users AS creator ON tasks.created_by = creator.id
-      WHERE tasks.id = ?
-      `,
-      [req.params.id]
-    );
-
-    if (!task) {
-      return res.status(404).json({ message: "Task not found." });
-    }
-
-    return res.json(task);
-  } catch (error) {
-    console.error("Get task error:", error.message);
-    return res.status(500).json({ message: "Server error fetching task." });
-  }
-});
-
-/*
-  GET /api/tasks/project/:projectId
-  All authenticated users can view tasks by project
+    GET /api/tasks?project_id=1
+    All authenticated users can view tasks for a specific project
 */
 router.get("/project/:projectId", authenticateToken, async (req, res) => {
   try {
     const db = getDB();
+    const { projectId } = req.params;
+
+    const project = await db.get(
+      "SELECT id, name FROM projects WHERE id = ?",
+      [projectId]
+    );
+
+    if (!project) {
+      return res.status(404).json({ error: "Project not found." });
+    }
 
     const tasks = await db.all(
       `
       SELECT
         tasks.id,
         tasks.project_id,
-        tasks.title,
+        tasks.name,
         tasks.description,
+        tasks.due_date,
         tasks.status,
         tasks.priority,
-        tasks.due_date,
-        tasks.assigned_to,
         tasks.created_by,
-        tasks.created_at,
-        assigned_user.name AS assigned_to_name,
-        creator.name AS created_by_name
+        tasks.assigned_to,
+        tasks.created_at
       FROM tasks
-      LEFT JOIN users AS assigned_user ON tasks.assigned_to = assigned_user.id
-      JOIN users AS creator ON tasks.created_by = creator.id
       WHERE tasks.project_id = ?
       ORDER BY tasks.created_at DESC
       `,
-      [req.params.projectId]
+      [projectId]
     );
 
-    return res.json(tasks);
+    return res.json({
+      project,
+      tasks,
+    });
   } catch (error) {
-    console.error("Get project tasks error:", error.message);
-    return res.status(500).json({ message: "Server error fetching project tasks." });
+    console.error("Error fetching project tasks:", error);
+    return res.status(500).json({ error: "Internal server error" });
   }
 });
 
 /*
-  POST /api/tasks
-  Admin and manager can create tasks
+    GET /api/tasks/:id
+    All authenticated users can view one task
+*/
+router.get("/:id", authenticateToken, async (req, res) => {
+  try {
+    const db = getDB();
+    const { id } = req.params;
+
+    const task = await db.get(
+      `
+      SELECT
+        tasks.id,
+        tasks.project_id,
+        tasks.name,
+        tasks.description,
+        tasks.due_date,
+        tasks.status,
+        tasks.priority,
+        tasks.created_by,
+        tasks.assigned_to,
+        tasks.created_at,
+        projects.name AS project_name
+      FROM tasks
+      LEFT JOIN projects ON tasks.project_id = projects.id
+      WHERE tasks.id = ?
+      `,
+      [id],
+    );
+
+    if (!task) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+
+    return res.json(task);
+  } catch (error) {
+    console.error("Error fetching task:", error);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+/*
+    POST /api/tasks
+    Only admin and manager can create tasks
 */
 router.post(
   "/",
@@ -135,264 +136,225 @@ router.post(
   authorizeRoles("admin", "manager"),
   async (req, res) => {
     try {
+      const db = getDB();
       const {
-        project_id,
-        title,
+        name,
         description,
-        status,
-        priority,
         due_date,
-        assigned_to,
+        status = "active",
+        priority = "medium",
+        project_id,
+        assigned_to = null,
       } = req.body;
 
-      if (!project_id || !title) {
-        return res.status(400).json({
-          message: "Project ID and task title are required.",
-        });
+      if (!name || !name.trim()) {
+        return res.status(400).json({ error: "Task name is required." });
       }
 
-      const validStatuses = ["todo", "in progress", "done"];
+      if (!project_id) {
+        return res.status(400).json({ error: "Project ID is required." });
+      }
+
+      const validStatuses = ["active", "completed", "on hold"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ error: "Invalid task status." });
+      }
+
       const validPriorities = ["low", "medium", "high"];
-
-      const taskStatus = status || "todo";
-      const taskPriority = priority || "medium";
-
-      if (!validStatuses.includes(taskStatus)) {
-        return res.status(400).json({ message: "Invalid task status." });
+      if (!validPriorities.includes(priority)) {
+        return res.status(400).json({ error: "Invalid task priority." });
       }
 
-      if (!validPriorities.includes(taskPriority)) {
-        return res.status(400).json({ message: "Invalid task priority." });
-      }
-
-      const db = getDB();
-
-      const project = await db.get(
+      const existingProject = await db.get(
         "SELECT id FROM projects WHERE id = ?",
-        [project_id]
+        [project_id],
       );
 
-      if (!project) {
-        return res.status(404).json({ message: "Project not found." });
+      if (!existingProject) {
+        return res.status(404).json({ error: "Project not found." });
       }
 
-      if (assigned_to) {
-        const assignedUser = await db.get(
-          "SELECT id FROM users WHERE id = ?",
-          [assigned_to]
-        );
+      if (assigned_to !== null) {
+        const existingUser = await db.get("SELECT id FROM users WHERE id = ?", [
+          assigned_to,
+        ]);
 
-        if (!assignedUser) {
-          return res.status(404).json({ message: "Assigned user not found." });
+        if (!existingUser) {
+          return res.status(404).json({ error: "Assigned user not found." });
         }
       }
 
       const result = await db.run(
         `
         INSERT INTO tasks (
-          project_id,
-          title,
+          name,
           description,
+          due_date,
           status,
           priority,
-          due_date,
-          assigned_to,
-          created_by
+          project_id,
+          created_by,
+          assigned_to
         )
         VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `,
         [
-          project_id,
-          title,
+          name.trim(),
           description || "",
-          taskStatus,
-          taskPriority,
           due_date || null,
-          assigned_to || null,
+          status,
+          priority,
+          project_id,
           req.user.id,
-        ]
+          assigned_to,
+        ],
       );
 
-      const newTask = await db.get(
-        "SELECT * FROM tasks WHERE id = ?",
-        [result.lastID]
-      );
+      const task = await db.get("SELECT * FROM tasks WHERE id = ?", [
+        result.lastID,
+      ]);
 
-      return res.status(201).json({
-        message: "Task created successfully.",
-        task: newTask,
-      });
+      return res.status(201).json(task);
     } catch (error) {
-      console.error("Create task error:", error.message);
-      return res.status(500).json({ message: "Server error creating task." });
+      console.error("Error creating task:", error);
+      return res.status(500).json({ error: "Internal server error" });
     }
-  }
+  },
 );
 
 /*
-  PUT /api/tasks/:id
-  Admin and manager can fully update tasks
-  Members can only update status on their own assigned tasks
+    PUT /api/tasks/:id
+    Only admin and manager can update tasks
 */
-router.put("/:id", authenticateToken, async (req, res) => {
-  try {
-    const db = getDB();
-
-    const existingTask = await db.get(
-      "SELECT * FROM tasks WHERE id = ?",
-      [req.params.id]
-    );
-
-    if (!existingTask) {
-      return res.status(404).json({ message: "Task not found." });
-    }
-
-    const validStatuses = ["todo", "in progress", "done"];
-    const validPriorities = ["low", "medium", "high"];
-
-    if (req.user.role === "member") {
-      if (existingTask.assigned_to !== req.user.id) {
-        return res.status(403).json({
-          message: "Members can only update their own assigned tasks.",
-        });
-      }
-
-      const { status } = req.body;
-
-      if (!status || !validStatuses.includes(status)) {
-        return res.status(400).json({
-          message: "Members can only update task status with a valid value.",
-        });
-      }
-
-      await db.run(
-        "UPDATE tasks SET status = ? WHERE id = ?",
-        [status, req.params.id]
-      );
-
-      const updatedTask = await db.get(
-        "SELECT * FROM tasks WHERE id = ?",
-        [req.params.id]
-      );
-
-      return res.json({
-        message: "Task status updated successfully.",
-        task: updatedTask,
-      });
-    }
-
-    if (!["admin", "manager"].includes(req.user.role)) {
-      return res.status(403).json({
-        message: "You do not have permission to update tasks.",
-      });
-    }
-
-    const {
-      project_id,
-      title,
-      description,
-      status,
-      priority,
-      due_date,
-      assigned_to,
-    } = req.body;
-
-    if (!project_id || !title) {
-      return res.status(400).json({
-        message: "Project ID and task title are required.",
-      });
-    }
-
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ message: "Invalid task status." });
-    }
-
-    if (!validPriorities.includes(priority)) {
-      return res.status(400).json({ message: "Invalid task priority." });
-    }
-
-    const project = await db.get(
-      "SELECT id FROM projects WHERE id = ?",
-      [project_id]
-    );
-
-    if (!project) {
-      return res.status(404).json({ message: "Project not found." });
-    }
-
-    if (assigned_to) {
-      const assignedUser = await db.get(
-        "SELECT id FROM users WHERE id = ?",
-        [assigned_to]
-      );
-
-      if (!assignedUser) {
-        return res.status(404).json({ message: "Assigned user not found." });
-      }
-    }
-
-    await db.run(
-      `
-      UPDATE tasks
-      SET project_id = ?, title = ?, description = ?, status = ?, priority = ?, due_date = ?, assigned_to = ?
-      WHERE id = ?
-      `,
-      [
-        project_id,
-        title,
-        description || "",
-        status,
-        priority,
-        due_date || null,
-        assigned_to || null,
-        req.params.id,
-      ]
-    );
-
-    const updatedTask = await db.get(
-      "SELECT * FROM tasks WHERE id = ?",
-      [req.params.id]
-    );
-
-    return res.json({
-      message: "Task updated successfully.",
-      task: updatedTask,
-    });
-  } catch (error) {
-    console.error("Update task error:", error.message);
-    return res.status(500).json({ message: "Server error updating task." });
-  }
-});
-
-/*
-  DELETE /api/tasks/:id
-  Only admin and manager can delete tasks
-*/
-router.delete(
+router.put(
   "/:id",
   authenticateToken,
   authorizeRoles("admin", "manager"),
   async (req, res) => {
     try {
       const db = getDB();
+      const { id } = req.params;
+      const {
+        name,
+        description,
+        due_date,
+        status,
+        priority,
+        project_id,
+        assigned_to,
+      } = req.body;
 
-      const existingTask = await db.get(
-        "SELECT * FROM tasks WHERE id = ?",
-        [req.params.id]
-      );
-
-      if (!existingTask) {
-        return res.status(404).json({ message: "Task not found." });
+      if (!name || !name.trim()) {
+        return res.status(400).json({ error: "Task name is required." });
       }
 
-      await db.run("DELETE FROM tasks WHERE id = ?", [req.params.id]);
+      const validStatuses = ["active", "completed", "on hold"];
+      if (!validStatuses.includes(status)) {
+        return res.status(400).json({ error: "Invalid task status." });
+      }
+
+      const validPriorities = ["low", "medium", "high"];
+      if (!validPriorities.includes(priority)) {
+        return res.status(400).json({ error: "Invalid task priority." });
+      }
+
+      if (!project_id) {
+        return res.status(400).json({ error: "Project ID is required." });
+      }
+
+      const existingTask = await db.get("SELECT * FROM tasks WHERE id = ?", [
+        id,
+      ]);
+      if (!existingTask) {
+        return res.status(404).json({ error: "Task not found." });
+      }
+
+      const existingProject = await db.get(
+        "SELECT id FROM projects WHERE id = ?",
+        [project_id],
+      );
+      if (!existingProject) {
+        return res.status(404).json({ error: "Project not found." });
+      }
+
+      if (assigned_to !== null && assigned_to !== undefined) {
+        const existingUser = await db.get("SELECT id FROM users WHERE id = ?", [
+          assigned_to,
+        ]);
+        if (!existingUser) {
+          return res.status(404).json({ error: "Assigned user not found." });
+        }
+      }
+
+      await db.run(
+        `
+        UPDATE tasks
+        SET
+          name = ?,
+          description = ?,
+          due_date = ?,
+          status = ?,
+          priority = ?,
+          project_id = ?,
+          assigned_to = ?
+        WHERE id = ?
+        `,
+        [
+          name.trim(),
+          description || "",
+          due_date || null,
+          status,
+          priority,
+          project_id,
+          assigned_to ?? null,
+          id,
+        ],
+      );
+
+      const updatedTask = await db.get("SELECT * FROM tasks WHERE id = ?", [
+        id,
+      ]);
+
+      return res.json({
+        message: "Task updated successfully.",
+        task: updatedTask,
+      });
+    } catch (error) {
+      console.error("Update task error:", error);
+      return res.status(500).json({ error: "Server error updating task." });
+    }
+  },
+);
+
+/*
+    DELETE /api/tasks/:id
+    Only admin can delete tasks
+*/
+router.delete(
+  "/:id",
+  authenticateToken,
+  authorizeRoles("admin"),
+  async (req, res) => {
+    try {
+      const db = getDB();
+      const { id } = req.params;
+
+      const existingTask = await db.get("SELECT * FROM tasks WHERE id = ?", [
+        id,
+      ]);
+
+      if (!existingTask) {
+        return res.status(404).json({ error: "Task not found." });
+      }
+
+      await db.run("DELETE FROM tasks WHERE id = ?", [id]);
 
       return res.json({ message: "Task deleted successfully." });
     } catch (error) {
       console.error("Delete task error:", error.message);
-      return res.status(500).json({ message: "Server error deleting task." });
+      return res.status(500).json({ error: "Server error deleting task." });
     }
-  }
+  },
 );
 
 module.exports = router;

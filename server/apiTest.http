@@ -1,0 +1,95 @@
+@baseUrl = http://localhost:3001
+@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6MywiZW1haWwiOiJhZG1pbkB0ZXN0LmNvbSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTc3NjI4MTU1NywiZXhwIjoxNzc2Mjg1MTU3fQ.hlXWoWUZWG0u69VcV6dzJjbrrPeU918e7aeX4xyZzgw
+
+### Health
+GET {{baseUrl}}/api/health
+
+### Register admin
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "name": "Test Admin",
+  "email": "admin@test.com",
+  "password": "Admin123!",
+  "role": "admin"
+}
+
+### Login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@test.com",
+  "password": "Admin123!"
+}
+
+### Get current user
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### Create project
+POST {{baseUrl}}/api/projects
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Project Alpha",
+  "description": "First test project",
+  "due_date": "2026-05-01",
+  "status": "active"
+}
+
+### Get all projects
+GET {{baseUrl}}/api/projects
+Authorization: Bearer {{token}}
+
+### Get one project
+GET {{baseUrl}}/api/projects/2
+Authorization: Bearer {{token}}
+
+### Create task
+POST {{baseUrl}}/api/tasks
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Build login page",
+  "description": "Create frontend login form",
+  "due_date": "2026-04-25",
+  "status": "active",
+  "priority": "high",
+  "project_id": 2,
+  "assigned_to": null
+}
+
+### Get all tasks
+GET {{baseUrl}}/api/tasks
+Authorization: Bearer {{token}}
+
+### Get one task
+GET {{baseUrl}}/api/tasks/1
+Authorization: Bearer {{token}}
+
+### Get tasks for one project
+GET {{baseUrl}}/api/tasks/project/1
+Authorization: Bearer {{token}}
+
+### Update task
+PUT {{baseUrl}}/api/tasks/1
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Build login page updated",
+  "description": "Add validation too",
+  "due_date": "2026-04-27",
+  "status": "on hold",
+  "priority": "medium",
+  "project_id": 2,
+  "assigned_to": null
+}
+
+### Delete task
+DELETE {{baseUrl}}/api/tasks/1
+Authorization: Bearer {{token}}
