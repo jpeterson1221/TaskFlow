@@ -1,59 +1,125 @@
+.app-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  background: #0b1120;
+}
 
-.navbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px 24px;
-  background: #111827;
-  border-bottom: 1px solid #374151;
+/* Sidebar */
+.sidebar {
+  background: #020617;
+  border-right: 1px solid #1e293b;
+  padding: 28px 20px;
   position: sticky;
   top: 0;
-  z-index: 10;
+  height: 100vh;
+}
+
+.sidebar-title {
+  font-size: 30px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin-bottom: 8px;
+}
+
+.role-badge {
+  display: inline-block;
+  background: rgba(37, 99, 235, 0.16);
+  color: #93c5fd;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  margin-bottom: 28px;
+}
+
+/* Nav */
+.navbar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .nav-tab {
+  display: block;
+  padding: 12px 14px;
+  border-radius: 12px;
+  color: #cbd5e1;
   text-decoration: none;
-  color: #d1d5db;
-  padding: 10px 14px;
-  border-radius: 8px;
-  font-weight: 600;
-  transition: background 0.2s, color 0.2s;
+  font-weight: 700;
+  transition: 0.2s ease;
 }
 
 .nav-tab:hover {
-  background: #1f2937;
+  background: #111827;
   color: white;
 }
 
 .nav-tab.active {
   background: #2563eb;
   color: white;
+  box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
 }
 
 .logout-button {
-  margin-left: auto;
-  padding: 10px 14px;
-  border-radius: 8px;
-  border: none;
+  width: 100%;
+  margin-top: 28px;
   background: #dc2626;
   color: white;
-  font-weight: 600;
-  cursor: pointer;
+  border: none;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-weight: 800;
 }
 
 .logout-button:hover {
   background: #b91c1c;
 }
 
-.role-badge {
-  padding: 8px 10px;
-  border-radius: 999px;
-  background: #1f2937;
-  color: #93c5fd;
-  font-size: 14px;
-  font-weight: bold;
+/* Main area */
+.app-main {
+  min-width: 0;
 }
-main,
-.page-container {
-  padding-top: 24px;
+
+.topbar {
+  background: #0f172a;
+  border-bottom: 1px solid #1e293b;
+  padding: 22px 32px;
+}
+
+.topbar h1 {
+  font-size: 26px;
+  margin: 0;
+}
+
+.page-body {
+  padding: 32px;
+}
+
+/* Mobile */
+@media (max-width: 850px) {
+  .app-shell {
+    grid-template-columns: 1fr;
+  }
+
+  .sidebar {
+    height: auto;
+    position: static;
+    border-right: none;
+    border-bottom: 1px solid #1e293b;
+  }
+
+  .navbar {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .nav-tab {
+    flex: 1;
+    text-align: center;
+  }
+
+  .page-body {
+    padding: 22px 16px;
+  }
 }

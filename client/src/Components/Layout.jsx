@@ -1,32 +1,44 @@
- import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet } from "react-router-dom";
 import "./Layout.css";
 
-function Layout({ onLogout, userRole }) {
-
+const Layout = ({ onLogout, userRole }) => {
   return (
-    <div className="app">
-      <header className="app-header">
-        <h1>TaskFlow</h1>
-       <h2 className="user-role">Role: {userRole}</h2>
-          <button
-          onClick={onLogout}
-          className="logout-button"
-        >
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="sidebar-title">TaskFlow</div>
+        <div className="role-badge">Role: {userRole}</div>
+
+        <nav className="navbar">
+          <NavLink to="/" className="nav-tab">
+            Home
+          </NavLink>
+          <NavLink to="/dashboard" className="nav-tab">
+            Dashboard
+          </NavLink>
+          <NavLink to="/projects" className="nav-tab">
+            Projects
+          </NavLink>
+          <NavLink to="/tasks" className="nav-tab">
+            Tasks
+          </NavLink>
+        </nav>
+
+        <button className="logout-button" onClick={onLogout}>
           Logout
         </button>
-        <nav className="navbar">
-          <NavLink to="/" end className={({ isActive }) => "nav-tab" + (isActive ? " active" : "")}>Home</NavLink>
-          <NavLink to="/dashboard" className={({ isActive }) => "nav-tab" + (isActive ? " active" : "")}>Dashboard</NavLink>
-          <NavLink to="/projects" className={({ isActive }) => "nav-tab" + (isActive ? " active" : "")}>Projects</NavLink>
-          <NavLink to="/tasks" className={({ isActive }) => "nav-tab" + (isActive ? " active" : "")}>Tasks</NavLink>
-        </nav>
-      </header>
+      </aside>
 
       <main className="app-main">
-        <Outlet />
+        <div className="topbar">
+          <h1>Project Management Dashboard</h1>
+        </div>
+
+        <div className="page-body">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
-}
+};
 
 export default Layout;

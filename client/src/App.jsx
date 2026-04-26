@@ -1,3 +1,4 @@
+import "./App.css";
 import Layout from "./Components/Layout";
 import Home from "./Pages/Home";
 import Login from "./Pages/Login";

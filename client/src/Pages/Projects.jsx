@@ -7,9 +7,16 @@ const Projects = () => {
 
   const token = localStorage.getItem("token");
 
+  const getStatusClass = (status) => {
+    if (status === "completed") return "status-badge status-completed";
+    if (status === "on hold") return "status-badge status-on-hold";
+    return "status-badge status-active";
+  };
+
   const fetchProjects = async () => {
     try {
       setLoading(true);
+      setError("");
 
       const response = await fetch("http://localhost:3001/api/projects", {
         headers: {
@@ -68,7 +75,7 @@ const Projects = () => {
   };
 
   const handleDeleteProject = async (id) => {
-    if (!window.confirm("Delete this project?")) return;
+    if (!window.confirm("Are you sure you want to delete this project?")) return;
 
     try {
       const response = await fetch(`http://localhost:3001/api/projects/${id}`, {
@@ -90,68 +97,49 @@ const Projects = () => {
     }
   };
 
-  if (loading) return <div>Loading projects...</div>;
-  if (error) return <div style={{ color: "red" }}>Error: {error}</div>;
+  if (loading) return <p className="loading-text">Loading projects...</p>;
+  if (error) return <p className="error-text">Error: {error}</p>;
 
   return (
-    <div>
+    <div className="page-container">
       <h2>Projects</h2>
 
-      <button
-        onClick={handleCreateProject}
-        style={{
-          marginBottom: "20px",
-          padding: "10px",
-          backgroundColor: "#1e90ff",
-          color: "white",
-          border: "none",
-          borderRadius: "5px",
-          cursor: "pointer",
-        }}
-      >
+      <button className="primary-button" onClick={handleCreateProject}>
         + Create Project
       </button>
 
       {projects.length === 0 ? (
-        <p>No projects found.</p>
+        <p className="empty-text">No projects yet. Create one to get started.</p>
       ) : (
-        <div>
+        <div className="projects-grid">
           {projects.map((project) => (
-            <div
-              key={project.id}
-              style={{
-                border: "1px solid #555",
-                borderRadius: "8px",
-                padding: "16px",
-                marginBottom: "12px",
-                textAlign: "left",
-              }}
-            >
+            <div key={project.id} className="card">
               <h3>{project.name}</h3>
               <p>{project.description}</p>
+
               <p>
-                <strong>Status:</strong> {project.status}
+                <strong>Status:</strong>{" "}
+                <span className={getStatusClass(project.status)}>
+                  {project.status}
+                </span>
               </p>
+
               <p>
                 <strong>Due Date:</strong>{" "}
                 {project.due_date || "No due date"}
               </p>
+
               <p>
                 <strong>Created By:</strong>{" "}
-                {project.creator_name || project.created_by}
+                {project.creator_name ||
+                  project.created_by_name ||
+                  project.created_by ||
+                  "Unknown"}
               </p>
 
               <button
+                className="delete-button"
                 onClick={() => handleDeleteProject(project.id)}
-                style={{
-                  marginTop: "10px",
-                  padding: "8px 12px",
-                  backgroundColor: "#e53935",
-                  color: "white",
-                  border: "none",
-                  borderRadius: "5px",
-                  cursor: "pointer",
-                }}
               >
                 Delete Project
               </button>

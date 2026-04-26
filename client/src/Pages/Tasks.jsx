@@ -17,9 +17,16 @@ const Tasks = () => {
 
   const token = localStorage.getItem("token");
 
+  const getStatusClass = (status) => {
+    if (status === "completed") return "status-badge status-completed";
+    if (status === "on hold") return "status-badge status-on-hold";
+    return "status-badge status-active";
+  };
+
   const fetchAll = async () => {
     try {
       setLoading(true);
+      setError("");
 
       const [tasksRes, projectsRes] = await Promise.all([
         fetch("http://localhost:3001/api/tasks", {
@@ -43,7 +50,13 @@ const Tasks = () => {
         throw new Error(projectsData.error || projectsData.message || "Projects fetch failed");
       }
 
-      setTasks(tasksData);
+      const sortedTasks = [...tasksData].sort((a, b) => {
+        if (!a.due_date) return 1;
+        if (!b.due_date) return -1;
+        return new Date(a.due_date) - new Date(b.due_date);
+      });
+
+      setTasks(sortedTasks);
       setProjects(projectsData);
     } catch (err) {
       setError(err.message);
@@ -139,7 +152,7 @@ const Tasks = () => {
   };
 
   const handleDeleteTask = async (id) => {
-    if (!window.confirm("Delete this task?")) return;
+    if (!window.confirm("Are you sure you want to delete this task?")) return;
 
     try {
       const res = await fetch(`http://localhost:3001/api/tasks/${id}`, {
@@ -161,28 +174,18 @@ const Tasks = () => {
     }
   };
 
-  if (loading) return <div>Loading tasks...</div>;
-  if (error) return <div style={{ color: "red" }}>Error: {error}</div>;
+  if (loading) return <p className="loading-text">Loading tasks...</p>;
+  if (error) return <p className="error-text">Error: {error}</p>;
 
   return (
-    <div>
+    <div className="page-container">
       <h2>Tasks</h2>
 
-      <form
-        onSubmit={handleCreateTask}
-        style={{
-          marginBottom: 20,
-          padding: 16,
-          border: "1px solid #555",
-          borderRadius: 8,
-          textAlign: "left",
-        }}
-      >
+      <form onSubmit={handleCreateTask} className="form-card">
         <h3>Create Task</h3>
 
-        <div style={{ marginBottom: 10 }}>
+        <div>
           <label>Project</label>
-          <br />
           <select
             name="project_id"
             value={form.project_id}
@@ -197,15 +200,13 @@ const Tasks = () => {
           </select>
         </div>
 
-        <div style={{ marginBottom: 10 }}>
+        <div>
           <label>Title</label>
-          <br />
           <input name="title" value={form.title} onChange={handleChange} />
         </div>
 
-        <div style={{ marginBottom: 10 }}>
+        <div>
           <label>Description</label>
-          <br />
           <input
             name="description"
             value={form.description}
@@ -213,9 +214,8 @@ const Tasks = () => {
           />
         </div>
 
-        <div style={{ marginBottom: 10 }}>
+        <div>
           <label>Status</label>
-          <br />
           <select name="status" value={form.status} onChange={handleChange}>
             <option value="active">active</option>
             <option value="on hold">on hold</option>
@@ -223,9 +223,8 @@ const Tasks = () => {
           </select>
         </div>
 
-        <div style={{ marginBottom: 10 }}>
+        <div>
           <label>Priority</label>
-          <br />
           <select name="priority" value={form.priority} onChange={handleChange}>
             <option value="low">low</option>
             <option value="medium">medium</option>
@@ -233,9 +232,8 @@ const Tasks = () => {
           </select>
         </div>
 
-        <div style={{ marginBottom: 10 }}>
+        <div>
           <label>Due Date</label>
-          <br />
           <input
             type="date"
             name="due_date"
@@ -244,28 +242,27 @@ const Tasks = () => {
           />
         </div>
 
-        <button type="submit">+ Create Task</button>
+        <button type="submit" className="primary-button">
+          + Create Task
+        </button>
       </form>
 
       {tasks.length === 0 ? (
-        <p>No tasks found.</p>
+        <p className="empty-text">No tasks yet. Create one to get started.</p>
       ) : (
-        tasks.map((task) => (
-          <div
-            key={task.id}
-            style={{
-              border: "1px solid #555",
-              borderRadius: "8px",
-              padding: "16px",
-              marginBottom: "12px",
-              textAlign: "left",
-            }}
-          >
-            <h3>{task.name || task.title || task.description || "Untitled Task"}</h3>
-            <p>{task.description}</p>
+        <div className="tasks-grid">
+          {tasks.map((task) => (
+            <div key={task.id} className="card">
+              <h3>{task.name || task.title || task.description || "Untitled Task"}</h3>
+              <p>{task.description}</p>
 
-            <p>
-              <strong>Status:</strong>{" "}
+              <p>
+                <strong>Status:</strong>{" "}
+                <span className={getStatusClass(task.status)}>
+                  {task.status}
+                </span>
+              </p>
+
               <select
                 value={task.status}
                 onChange={(e) => handleStatusChange(task, e.target.value)}
@@ -274,38 +271,33 @@ const Tasks = () => {
                 <option value="on hold">on hold</option>
                 <option value="completed">completed</option>
               </select>
-            </p>
 
-            <p>
-              <strong>Priority:</strong> {task.priority}
-            </p>
-            <p>
-              <strong>Project:</strong> {task.project_name}
-            </p>
-            <p>
-              <strong>Assigned To:</strong>{" "}
-              {task.assigned_to_name || "Unassigned"}
-            </p>
-            <p>
-              <strong>Due Date:</strong> {task.due_date || "None"}
-            </p>
+              <p>
+                <strong>Priority:</strong> {task.priority}
+              </p>
 
-            <button
-              onClick={() => handleDeleteTask(task.id)}
-              style={{
-                marginTop: "10px",
-                padding: "8px 12px",
-                backgroundColor: "#e53935",
-                color: "white",
-                border: "none",
-                borderRadius: "5px",
-                cursor: "pointer",
-              }}
-            >
-              Delete Task
-            </button>
-          </div>
-        ))
+              <p>
+                <strong>Project:</strong> {task.project_name}
+              </p>
+
+              <p>
+                <strong>Assigned To:</strong>{" "}
+                {task.assigned_to_name || "Unassigned"}
+              </p>
+
+              <p>
+                <strong>Due Date:</strong> {task.due_date || "None"}
+              </p>
+
+              <button
+                className="delete-button"
+                onClick={() => handleDeleteTask(task.id)}
+              >
+                Delete Task
+              </button>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );
