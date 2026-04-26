@@ -45,8 +45,8 @@ const Dashboard = () => {
 
   const totalProjects = projects.length;
   const totalTasks = tasks.length;
-  const completedTasks = tasks.filter((task) => task.status === "done").length;
-  const activeTasks = tasks.filter((task) => task.status !== "done").length;
+  const completedTasks = tasks.filter((task) => task.status === "completed").length;
+  const activeTasks = tasks.filter((task) => task.status !== "completed").length; 
   const highPriorityTasks = tasks.filter((task) => task.priority === "high").length;
 
   if (loading) return <div>Loading dashboard...</div>;
