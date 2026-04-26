@@ -5,10 +5,11 @@ const Projects = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Fetch projects
+  const token = localStorage.getItem("token");
+
   const fetchProjects = async () => {
     try {
-      const token = localStorage.getItem("token");
+      setLoading(true);
 
       const response = await fetch("http://localhost:3001/api/projects", {
         headers: {
@@ -19,7 +20,7 @@ const Projects = () => {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Failed to fetch projects");
+        throw new Error(data.error || data.message || "Failed to fetch projects");
       }
 
       setProjects(data);
@@ -32,16 +33,14 @@ const Projects = () => {
 
   useEffect(() => {
     fetchProjects();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Create project from UI
   const handleCreateProject = async () => {
     const name = prompt("Enter project name:");
     if (!name) return;
 
     try {
-      const token = localStorage.getItem("token");
-
       const response = await fetch("http://localhost:3001/api/projects", {
         method: "POST",
         headers: {
@@ -51,16 +50,40 @@ const Projects = () => {
         body: JSON.stringify({
           name,
           description: "Created from UI",
+          due_date: null,
           status: "active",
         }),
       });
 
+      const data = await response.json();
+
       if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.message || "Failed to create project");
+        throw new Error(data.error || data.message || "Failed to create project");
       }
 
-      // Refresh projects after creation
+      fetchProjects();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleDeleteProject = async (id) => {
+    if (!window.confirm("Delete this project?")) return;
+
+    try {
+      const response = await fetch(`http://localhost:3001/api/projects/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Failed to delete project");
+      }
+
       fetchProjects();
     } catch (err) {
       alert(err.message);
@@ -74,7 +97,6 @@ const Projects = () => {
     <div>
       <h2>Projects</h2>
 
-      {/* Create Project Button */}
       <button
         onClick={handleCreateProject}
         style={{
@@ -90,7 +112,6 @@ const Projects = () => {
         + Create Project
       </button>
 
-      {/* Project List */}
       {projects.length === 0 ? (
         <p>No projects found.</p>
       ) : (
@@ -119,6 +140,21 @@ const Projects = () => {
                 <strong>Created By:</strong>{" "}
                 {project.creator_name || project.created_by}
               </p>
+
+              <button
+                onClick={() => handleDeleteProject(project.id)}
+                style={{
+                  marginTop: "10px",
+                  padding: "8px 12px",
+                  backgroundColor: "#e53935",
+                  color: "white",
+                  border: "none",
+                  borderRadius: "5px",
+                  cursor: "pointer",
+                }}
+              >
+                Delete Project
+              </button>
             </div>
           ))}
         </div>

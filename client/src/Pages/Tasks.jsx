@@ -129,8 +129,30 @@ const Tasks = () => {
       const data = await res.json();
 
       if (!res.ok) {
-        console.log("Update task error:", data);
         throw new Error(data.error || data.message || "Failed to update task");
+      }
+
+      fetchAll();
+    } catch (err) {
+      alert(err.message);
+    }
+  };
+
+  const handleDeleteTask = async (id) => {
+    if (!window.confirm("Delete this task?")) return;
+
+    try {
+      const res = await fetch(`http://localhost:3001/api/tasks/${id}`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || data.message || "Failed to delete task");
       }
 
       fetchAll();
@@ -267,6 +289,21 @@ const Tasks = () => {
             <p>
               <strong>Due Date:</strong> {task.due_date || "None"}
             </p>
+
+            <button
+              onClick={() => handleDeleteTask(task.id)}
+              style={{
+                marginTop: "10px",
+                padding: "8px 12px",
+                backgroundColor: "#e53935",
+                color: "white",
+                border: "none",
+                borderRadius: "5px",
+                cursor: "pointer",
+              }}
+            >
+              Delete Task
+            </button>
           </div>
         ))
       )}
