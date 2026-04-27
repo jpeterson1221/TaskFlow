@@ -1,6 +1,6 @@
 import "./App.css";
 import Layout from "./Components/Layout";
-import Home from "./Pages/Home";
+import Profile from "./Pages/profile";
 import Login from "./Pages/Login";
 import Register from "./Pages/Register";
 import Dashboard from "./Pages/Dashboard";
@@ -58,7 +58,7 @@ function App() {
       />
 
       <Route path="/" element={<ProtectedLayout />}>
-        <Route index element={<Home />} />
+        <Route index element={<Profile />} />
         <Route path="dashboard" element={<Dashboard />} />
         <Route path="projects" element={<Projects />} />
         <Route path="tasks" element={<Tasks />} />

@@ -9,9 +9,7 @@ const Layout = ({ onLogout, userRole }) => {
         <div className="role-badge">Role: {userRole}</div>
 
         <nav className="navbar">
-          <NavLink to="/" className="nav-tab">
-            Home
-          </NavLink>
+          
           <NavLink to="/dashboard" className="nav-tab">
             Dashboard
           </NavLink>
@@ -20,6 +18,9 @@ const Layout = ({ onLogout, userRole }) => {
           </NavLink>
           <NavLink to="/tasks" className="nav-tab">
             Tasks
+          </NavLink>
+          <NavLink to="/" className="nav-tab">
+            Profile
           </NavLink>
         </nav>
 
