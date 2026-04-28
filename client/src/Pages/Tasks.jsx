@@ -4,8 +4,9 @@ const Tasks = () => {
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [showForm, setShowForm] = useState(false);
   const [error, setError] = useState("");
-
+  const [filterStatus, setFilterStatus] = useState("");
   const [form, setForm] = useState({
     project_id: "",
     title: "",
@@ -16,7 +17,9 @@ const Tasks = () => {
   });
 
   const token = localStorage.getItem("token");
-
+  const filteredTasks = filterStatus
+  ? tasks.filter((task) => task.status === filterStatus)
+  : tasks;
   const getStatusClass = (status) => {
     if (status === "completed") return "status-badge status-completed";
     if (status === "on hold") return "status-badge status-on-hold";
@@ -180,7 +183,26 @@ const Tasks = () => {
   return (
     <div className="page-container">
       <h2>Tasks</h2>
-
+      <div className="filter">
+        <label>Filter by Status:</label>
+        <select
+          value={filterStatus}
+          onChange={(e) => setFilterStatus(e.target.value)}
+        >
+          <option value="">All</option>
+          <option value="active">Active</option>
+          <option value="on hold">On Hold</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+      <button
+        className="primary-button"
+        style={{ marginBottom: 20 }}
+        onClick={() => setShowForm((v) => !v)}
+      >
+        {showForm ? 'Hide Create Task' : '+ Create Task'}
+      </button>
+      {showForm && (
       <form onSubmit={handleCreateTask} className="form-card">
         <h3>Create Task</h3>
 
@@ -246,12 +268,13 @@ const Tasks = () => {
           + Create Task
         </button>
       </form>
+      )}
 
-      {tasks.length === 0 ? (
+      {filteredTasks.length === 0 ? (
         <p className="empty-text">No tasks yet. Create one to get started.</p>
       ) : (
         <div className="tasks-grid">
-          {tasks.map((task) => (
+          {filteredTasks.map((task) => (
             <div key={task.id} className="card">
               <h3>{task.name || task.title || task.description || "Untitled Task"}</h3>
               <p>{task.description}</p>

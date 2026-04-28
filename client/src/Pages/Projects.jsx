@@ -4,6 +4,8 @@ const Projects = () => {
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [sortStatus, setSortStatus] = useState("");
+  const [sortAsc, setSortAsc] = useState(true);
 
   const token = localStorage.getItem("token");
 
@@ -45,6 +47,11 @@ const Projects = () => {
 
   const handleCreateProject = async () => {
     const name = prompt("Enter project name:");
+    const description = prompt("Enter project description:");
+    const due_date = prompt("Enter project due date:");
+    const status = prompt("Enter project status (active, completed, on hold):");
+
+
     if (!name) return;
 
     try {
@@ -56,9 +63,9 @@ const Projects = () => {
         },
         body: JSON.stringify({
           name,
-          description: "Created from UI",
-          due_date: null,
-          status: "active",
+          description: description,
+          due_date: due_date,
+          status: status,
         }),
       });
 
@@ -100,19 +107,36 @@ const Projects = () => {
   if (loading) return <p className="loading-text">Loading projects...</p>;
   if (error) return <p className="error-text">Error: {error}</p>;
 
+  const sortedProjects = [...projects]
+  .filter(project => !sortStatus || project.status === sortStatus)
+  .sort((a, b) => {
+    if (a.status < b.status) return sortAsc ? -1 : 1;
+    if (a.status > b.status) return sortAsc ? 1 : -1;
+    return 0;
+  });
   return (
     <div className="page-container">
       <h2>Projects</h2>
-
+        <div style={{ display: 'flex', gap: 12, margin: '16px 0' }}>
+          <label>
+            Filter by Status:
+            <select value={sortStatus} onChange={e => setSortStatus(e.target.value)} style={{ marginLeft: 8 }}>
+              <option value="">All</option>
+              <option value="active">Active</option>
+              <option value="completed">Completed</option>
+              <option value="on hold">On Hold</option>
+            </select>
+          </label>
+        </div>
       <button className="primary-button" onClick={handleCreateProject}>
         + Create Project
       </button>
 
-      {projects.length === 0 ? (
+      {sortedProjects.length === 0 ? (
         <p className="empty-text">No projects yet. Create one to get started.</p>
       ) : (
         <div className="projects-grid">
-          {projects.map((project) => (
+          {sortedProjects.map((project) => (
             <div key={project.id} className="card">
               <h3>{project.name}</h3>
               <p>{project.description}</p>

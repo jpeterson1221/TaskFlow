@@ -25,7 +25,7 @@ const Profile = () => {
 
 return (
   <div style={{ maxWidth: 500, margin: "60px auto", textAlign: "center" }}>
-    <h2 style={{ fontSize: '3rem', marginBottom: 32 }}>Profile</h2>
+    <h2 style={{ fontSize: '3rem', marginBottom: 32 }}>{profile.name}'s Profile</h2>
     <p style={{ fontSize: '1.75rem', marginBottom: 18 }}><strong>Email:</strong> {profile.email}</p>
     <p style={{ fontSize: '1.75rem' }}><strong>Role:</strong> {profile.role}</p>
   </div>
