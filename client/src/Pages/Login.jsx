@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import axios from 'axios';
 
-const Login = ({ onLogin }) => {
+const Login = ({ onLogin, onShowRegister }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -38,7 +38,7 @@ const Login = ({ onLogin }) => {
       <div style ={{marginTop: '15px', fontSize: '14px', color: '#666'}}>
       <span>or </span>
         <span 
-          /*onClick={onShowRegister}*/
+          onClick={onShowRegister}
           style={{ color: '#007bff', cursor: 'pointer', textDecoration: 'underline' }}
         >
           register

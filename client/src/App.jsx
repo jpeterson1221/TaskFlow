@@ -45,7 +45,7 @@ function App() {
           isAuthenticated ? (
             <Navigate to="/dashboard" replace />
           ) : (
-            <Login onLogin={handleLogin} />
+           <Login onLogin={handleLogin} onShowRegister={() => window.location.href = '/register'} />
           )
         }
       />
@@ -53,7 +53,9 @@ function App() {
       <Route
         path="/register"
         element={
-          isAuthenticated ? <Navigate to="/dashboard" replace /> : <Register />
+          isAuthenticated
+            ? <Navigate to="/dashboard" replace />
+            : <Register onShowLogin={() => window.location.href = '/login'} />
         }
       />
 
