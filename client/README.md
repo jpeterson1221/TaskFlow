@@ -96,17 +96,26 @@ Create a .env file in /server:
 
 JWT_SECRET=your_secret_key
 PORT=3001
-🖼️ Screenshots
 
-(You’ll replace these once you send them)
+## Screenshots
 
-🔐 Login Page
+### 🔐 Login Page
+![Login](../screenshots/login.png)
 
-📊 Dashboard
+### 📊 Dashboard
+![Dashboard](../screenshots/dashboard.png)
 
-📁 Projects Page
+### 📁 Projects Page
+![Projects](../screenshots/projects.png)
 
-✅ Tasks Page
+### ✅ Tasks Page
+![Tasks](../screenshots/tasks.png)
+
+### 📋 More Tasks View
+![More Tasks](../screenshots/moretasks.png)
+
+### 👤 Profile Page
+![Profile](../screenshots/profile.png)
 
 🎥 Demo Video
 
